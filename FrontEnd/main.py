@@ -21,6 +21,7 @@ while True:
         print("============== Welcome to CTF Administrator ==============")
         cont = input("Press Enter to Continue or something to exit ^_^ .")
         if cont:
+            conn.close()
             exit()
 
         cred_path = os.path.join(script_dir, "..", "BackEnd", "cred.pkl") #It returns the dynamic path of the credentials file which is stored in the backend dir
@@ -151,6 +152,7 @@ def init(mn_ch):
         else:
             print("There is no database to delete !_!")
 
+        conn.close()
         exit()
 
     # To log in as a team
@@ -165,7 +167,8 @@ def init(mn_ch):
         disp_teams()
 
     # To exit
-    elif mn_ch == 6: 
+    elif mn_ch == 6:
+        conn.close()
         exit()
 
 # To authenticate admins and passout the username to multiple functions
@@ -217,6 +220,7 @@ def admin_init(usr):
                 reg_team() # To register teams                    
 
             elif admin_ch == 8:
+                conn.close()
                 exit()
 
             # Catches invalid choice
