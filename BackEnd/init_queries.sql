@@ -17,19 +17,21 @@ CREATE TABLE competitions(
     start_time DATETIME,
     end_time DATETIME,
     competition_status VARCHAR(50) NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(admin_id_fk) REFERENCES admins(admin_id_pk)
 );
 CREATE TABLE players(
     player_id_pk INT AUTO_INCREMENT PRIMARY KEY,
     player_name VARCHAR(50) NOT NULL,
     player_username VARCHAR(200) NOT NULL,
-    player_passwd_hash VARCHAR(255)
+    player_passwd_hash VARCHAR(255),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE teams(
     team_id_pk INT AUTO_INCREMENT PRIMARY KEY,
     team_name VARCHAR(75) NOT NULL,
-    team_password_hash VARCHAR(255) NOT NULL
+    team_password_hash VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE team_members(
     team_id_cpfk INT,
@@ -39,14 +41,14 @@ CREATE TABLE team_members(
     FOREIGN KEY(player_id_cpfk) REFERENCES players(player_id_pk)
 );
 CREATE TABLE scores(
-    team_id_pfk INT AUTO_INCREMENT PRIMARY KEY,
+    team_id_pfk INT PRIMARY KEY,
     total_points INT,
     challenges_solved INT,
     FOREIGN KEY(team_id_pfk) REFERENCES teams(team_id_pk)
 );
 CREATE TABLE categories(
     cat_id_pk INT AUTO_INCREMENT PRIMARY KEY,
-    cat_name VARCHAR(75)
+    cat_name VARCHAR(75) NOT NULL UNIQUE
 );
 CREATE TABLE challenges(
     challenge_id_pk INT AUTO_INCREMENT PRIMARY KEY,
@@ -58,7 +60,7 @@ CREATE TABLE challenges(
     points INT NOT NULL,
     hashed_flag VARCHAR(255),
     admin_id_fk INT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(competition_id_fk) REFERENCES competitions(competition_id_pk),
     FOREIGN KEY(cat_id_fk) REFERENCES categories(cat_id_pk),
     FOREIGN KEY(admin_id_fk) REFERENCES admins(admin_id_pk)
@@ -77,13 +79,24 @@ CREATE TABLE submissions(
     submitted_flag VARCHAR(255),
     submitted_flag_hash VARCHAR(255),
     is_correct BOOLEAN NOT NULL,
-    submited_at DATETIME NOT NULL,
+    submitted_at DATETIME NOT NULL,
     FOREIGN KEY(team_id_fk) REFERENCES teams(team_id_pk),
     FOREIGN KEY(challenge_id_fk) REFERENCES challenges(challenge_id_pk)
 );
 CREATE TABLE ultimate_flags(
+    flag_id INT AUTO_INCREMENT PRIMARY KEY ,
+    competition_id_fk INT,
     flag VARCHAR(255)
 );
+CREATE TABLE team_competitions(
+    team_id_fk INT NOT NULL,
+    competition_id_fk INT NOT NULL,
+    joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(team_id_fk,competition_id_fk),
+    FOREIGN key(team_id_fk) REFERENCES teams(team_id_pk),
+    FOREIGN key(competition_id_fk) REFERENCES competitions(competition_id_pk)
+);
 INSERT INTO admins(username,email,admin_password_hash)
-VALUES ("admin","admin@ctf.com","8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918");
-INSERT INTO ultimate_flags VALUES ("SV{8RJP+X8}");
+VALUES ("admin","admin@ctf.com","8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"); -- Default admin credentials
+INSERT INTO ultimate_flags(flag_id,competition_id_fk,flag)
+VALUES (0,NULL,"SV{8RJP+X8}"); -- Easter timee!!
