@@ -122,7 +122,7 @@ def init(mn_ch):
             if exists:
                 admin_init(usr)
             else:
-                print(f"Invalid Username or Password\nEntered Username is {usr}, and Password is {psd}")
+                print("Invalid Username or Password")
 
     # To check whether there is a database named ctf and if so delete it else it will print a message stating that there is no database to delete
     elif mn_ch == 3:
@@ -413,7 +413,7 @@ def team_auth():
             team_init(team_name)
             break
         else:
-            print(f"Invalid Team name or Password\nEntered Username is {team_name}, and Password is {team_psd}")
+            print("Invalid Team name or Password")
 
 
 # To login via team credentials
