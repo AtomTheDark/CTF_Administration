@@ -108,7 +108,7 @@ def init(mn_ch):
                 while cur.nextset():
                     cur.fetchall()
 
-                print("----------------------------------------------------------\nSuccessfully created all the schemas required for the ctf;\n----------------------------------------------------------")
+                print("----------------------------------------------------------\nSuccessfully created all the schemas required for the ctf\n----------------------------------------------------------")
 
         except FileNotFoundError:
             print("File is missing please restore it via github repo: github.com/AtomTheDark/CTF_Administration")
@@ -131,7 +131,7 @@ def init(mn_ch):
         cur.execute(
             """SELECT COUNT(*)
             FROM INFORMATION_SCHEMA.SCHEMATA
-            WHERE SCHEMA_NAME = 'ctf';"""
+            WHERE SCHEMA_NAME = 'ctf'"""
         )
 
         # It receives the value as well as unpacks it like if i just use exists the result will be: (data,) using comma after it unpacks it and just gives us the data
@@ -143,7 +143,7 @@ def init(mn_ch):
 
             # This prevents from accidental dropping of the database
             if del_ch.lower() == "y":
-                cur.execute("DROP DATABASE ctf;")
+                cur.execute("DROP DATABASE ctf")
                 print("Successfully dropped the database !_!")
                 print("Please re-initialize before using the CTF ADMINISTRATOR")
             else:
@@ -163,7 +163,7 @@ def init(mn_ch):
     # To see potential rivals lol
     elif mn_ch == 5:
 
-        cur.execute("USE ctf;")
+        cur.execute("USE ctf")
         disp_teams()
 
     # To exit
@@ -176,7 +176,7 @@ def admin_auth():
 
     usr = input("Enter your username: ")
     psd = input("Enter your password: "); hashed_psd = hashlib.sha256(psd.encode()).hexdigest()
-    cur.execute("USE ctf;")
+    cur.execute("USE ctf")
     cur.execute(f"SELECT * FROM admins WHERE username = '{usr}' AND admin_password_hash = '{hashed_psd}'")
     exists = cur.fetchone()
 
@@ -246,7 +246,7 @@ def upt_admin():
                 cur.execute(
                     """INSERT INTO admins(username,email,admin_password_hash)
                     VALUES
-                    (%s,%s,%s);""",(admn_usr,admn_email,hashed_admn_psd)
+                    (%s,%s,%s)""",(admn_usr,admn_email,hashed_admn_psd)
                 )
 
             # break is implemented here to break the while True loop
@@ -262,7 +262,7 @@ def upt_admin():
 
 # To see admins currently present in the server
 def see_admins():
-    cur.execute("SELECT * FROM admins;")
+    cur.execute("SELECT * FROM admins")
     admin_data = cur.fetchall()
 
     for admin_id, username, email, _admin_password_hash, created_at in admin_data: # the variable admin_password_hash was left out intentionally to protect password you can print them if you want
@@ -287,13 +287,13 @@ def admin_rm():
 
     if admin_ch == 1:
 
-        cur.execute("DELETE FROM admins;")
-        cur.execute("ALTER TABLE admins AUTO_INCREMENT = 1;") # To reset the AUT0_INCREMENT to 1
+        cur.execute("DELETE FROM admins")
+        cur.execute("ALTER TABLE admins AUTO_INCREMENT = 1") # To reset the AUT0_INCREMENT to 1
 
         # To reinsert the default admin credential
         cur.execute(
             """INSERT INTO admins(username,email,admin_password_hash)
-    VALUES ("admin","admin@ctf.com","8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918");"""
+    VALUES ("admin","admin@ctf.com","8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918")"""
         )
 
         print("Deleted admins defaulted to default admin login credentials")
@@ -301,12 +301,12 @@ def admin_rm():
     # I have included this option to prevent players from knowing that there is a admin cred if the host want to remove it they can here
     elif admin_ch == 2:
 
-        cur.execute("SELECT * FROM admins WHERE admin_id_pk = 1;")
+        cur.execute("SELECT * FROM admins WHERE admin_id_pk = 1")
         exists = cur.fetchone()
 
         print("----------------------------------------------------------")
         if exists:
-            cur.execute("DELETE FROM admins WHERE admin_id_pk = 1;")
+            cur.execute("DELETE FROM admins WHERE admin_id_pk = 1")
             print("Successfully deleted the default login credential")
         else:
             print("There is no default admin to delete :( ")
@@ -321,14 +321,14 @@ def comp_init(usr):
     comp_status = input("Enter competition's status: ")
 
     # To get the admin id of the logged in host
-    cur.execute(f"SELECT admin_id_pk FROM admins WHERE username = '{usr}'")
+    cur.execute("SELECT admin_id_pk FROM admins WHERE username = %s",(usr,))
 
     admin_id, = cur.fetchone()
 
     cur.execute(
         """INSERT INTO competitions(competition_name,competition_description,admin_id_fk,start_time,end_time,competition_status)
         VALUES
-        (%s,%s,%s,%s,%s,%s);"""
+        (%s,%s,%s,%s,%s,%s)"""
         ,(comp_name,comp_description,admin_id,comp_starting_time,comp_ending_time,comp_status)
     )
 
@@ -338,7 +338,7 @@ def see_comps():
     cur.execute(
         """SELECT C.*, A.username
         FROM competitions C, admins A
-        WHERE C.admin_id_fk = A.admin_id_pk;"""
+        WHERE C.admin_id_fk = A.admin_id_pk"""
     )
     comps = cur.fetchall()
 
@@ -368,7 +368,7 @@ def reg_team():
                 cur.execute(
                     """INSERT INTO teams(team_name, team_password_hash)
                     VALUES
-                    (%s,%s);"""
+                    (%s,%s)"""
                     ,(team_name,team_password_hashed)
                 )
 
@@ -379,7 +379,7 @@ def reg_team():
 
 # To display all the teams which are registed in the admin menu
 def disp_teams():
-    cur.execute("SELECT team_name FROM teams;")
+    cur.execute("SELECT team_name FROM teams")
     teams = cur.fetchall()
 
     if teams:
@@ -398,6 +398,12 @@ def mod_ult_flag():
     if ch in "Yy":
         ult_flag = input("Enter the Ultimate flag: ")
         cur.execute("INSERT INTO ultimate_flags VALUES (%s)",(ult_flag,))
+    else:
+        cur.execute("SELECT * FROM ultimate_flags")
+        ult_flags = cur.fetchall()
+        print("Ultimate Flags in the database are given below: ")
+        for flag in ult_flags:
+            print(flag)
 
 def team_auth():
 
@@ -405,7 +411,7 @@ def team_auth():
         team_name = input("Enter team's name: ")
         team_psd = input("Enter team's password: "); team_psd_hashed = hashlib.sha256(team_psd.encode()).hexdigest()
 
-        cur.execute("USE ctf;")
+        cur.execute("USE ctf")
         cur.execute("SELECT * FROM teams WHERE team_name = %s AND team_password_hash = %s",(team_name,team_psd_hashed))
         exists = cur.fetchone()
 
@@ -420,19 +426,25 @@ def team_auth():
 def team_init(team_name):
     print("----------------------------------------------------------")
     print(f"============== Welcome {team_name} ==============")
-    print("1. To register players")
+    print("1. To register player\n2. To exit")
 
     while True:
         try:
             tm_ch = int(input("Enter your choice: "))
 
             if tm_ch == 1:
-                upt_players()
+                cur.execute("SELECT team_id_pk FROM teams WHERE team_name = %s",(team_name,))
+                team_id, = cur.fetchone()
+                upt_players(team_id)
+
+            elif tm_ch == 2:
+                conn.close()
+                exit()
 
         except ValueError:
             print("Please enter a numerical value ╰（‵□′）╯")
 
-def upt_players():
+def upt_players(team_id):
     while True:
 
         try:
@@ -449,6 +461,10 @@ def upt_players():
                     VALUES
                     (%s,%s,%s)""",(player_name,player_username,hashed_player_passwd)
                 )
+
+                player_id = cur.lastrowid
+
+                cur.execute("INSERT INTO team_members VALUES(%s,%s)",(team_id,player_id))
 
             # break is implemented here to break the while True loop
             break

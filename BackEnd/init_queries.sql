@@ -23,7 +23,7 @@ CREATE TABLE competitions(
 CREATE TABLE players(
     player_id_pk INT AUTO_INCREMENT PRIMARY KEY,
     player_name VARCHAR(50) NOT NULL,
-    player_username VARCHAR(200) NOT NULL,
+    player_username VARCHAR(200) NOT NULL UNIQUE,
     player_passwd_hash VARCHAR(255),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
