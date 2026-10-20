@@ -243,11 +243,15 @@ def upt_admin():
                 admn_email = input(f"Enter the {admn_usr}'s email address: ")
                 admn_psd = input(f"Enter the {admn_usr}'s password: "); hashed_admn_psd = hashlib.sha256(admn_psd.encode()).hexdigest()
 
-                cur.execute(
-                    """INSERT INTO admins(username,email,admin_password_hash)
-                    VALUES
-                    (%s,%s,%s)""",(admn_usr,admn_email,hashed_admn_psd)
-                )
+                try:
+                    cur.execute(
+                        """INSERT INTO admins(username,email,admin_password_hash)
+                        VALUES
+                        (%s,%s,%s)""",(admn_usr,admn_email,hashed_admn_psd)
+                    )
+                    print(f"Admin {admn_usr} added successfully!!")
+                except sqltor.IntegrityError:
+                    print("Username or email already exists...")
 
             # break is implemented here to break the while True loop
             break
@@ -365,12 +369,16 @@ def reg_team():
                 team_name = input("Enter the team's name: ")
                 team_password = input("Enter the team's password: "); team_password_hashed = hashlib.sha256(team_password.encode()).hexdigest()
 
-                cur.execute(
-                    """INSERT INTO teams(team_name, team_password_hash)
-                    VALUES
-                    (%s,%s)"""
-                    ,(team_name,team_password_hashed)
-                )
+                try:
+                    cur.execute(
+                        """INSERT INTO teams(team_name, team_password_hash)
+                        VALUES
+                        (%s,%s)"""
+                        ,(team_name,team_password_hashed)
+                    )
+                    print(f"Successfully added {team_name}")
+                except sqltor.IntegrityError:
+                    print("This team already exists")
 
             break
         
@@ -456,15 +464,22 @@ def upt_players(team_id):
                 player_username = input(f"Enter the {player_name}'s username: ")
                 player_passwd = input(f"Enter the {player_name}'s password: "); hashed_player_passwd = hashlib.sha256(player_passwd.encode()).hexdigest()
 
-                cur.execute(
-                    """INSERT INTO players(player_name,player_username,player_passwd_hash)
-                    VALUES
-                    (%s,%s,%s)""",(player_name,player_username,hashed_player_passwd)
-                )
+                try:
+                    cur.execute(
+                        """INSERT INTO players(player_name,player_username,player_passwd_hash)
+                        VALUES
+                        (%s,%s,%s)""",(player_name,player_username,hashed_player_passwd)
+                    )
 
-                player_id = cur.lastrowid
+                    player_id = cur.lastrowid
 
-                cur.execute("INSERT INTO team_members VALUES(%s,%s)",(team_id,player_id))
+                except sqltor.IntegrityError:
+                    print("That username already exists")
+
+                try:
+                    cur.execute("INSERT INTO team_members VALUES(%s,%s)",(team_id,player_id))
+                except sqltor.IntegrityError:
+                    print("Could not link the player to this team.")
 
             # break is implemented here to break the while True loop
             break
