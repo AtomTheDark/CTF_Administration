@@ -163,8 +163,19 @@ def init(mn_ch):
     # To see potential rivals lol
     elif mn_ch == 5:
 
-        cur.execute("USE ctf")
-        disp_teams()
+        cur.execute(
+            """SELECT COUNT(*)
+            FROM INFORMATION_SCHEMA.SCHEMATA
+            WHERE SCHEMA_NAME = 'ctf'"""
+        )
+
+        exists, = cur.fetchone()
+
+        if exists:
+            cur.execute("USE ctf")
+            disp_teams()
+        else:
+            print("Please initialize the database first!")
 
     # To exit
     elif mn_ch == 6:
@@ -329,12 +340,16 @@ def comp_init(usr):
 
     admin_id, = cur.fetchone()
 
-    cur.execute(
-        """INSERT INTO competitions(competition_name,competition_description,admin_id_fk,start_time,end_time,competition_status)
-        VALUES
-        (%s,%s,%s,%s,%s,%s)"""
-        ,(comp_name,comp_description,admin_id,comp_starting_time,comp_ending_time,comp_status)
-    )
+    try:
+        cur.execute(
+            """INSERT INTO competitions(competition_name,competition_description,admin_id_fk,start_time,end_time,competition_status)
+            VALUES
+            (%s,%s,%s,%s,%s,%s)"""
+            ,(comp_name,comp_description,admin_id,comp_starting_time,comp_ending_time,comp_status)
+        )
+        print("Competition created successfully ^ _ ^ ")
+    except sqltor.IntegrityError:
+        print("Could not create competition due to a database constraint.")
 
 # To see all the competitions that are going to happen or happened in the past which was conducted via this program
 def see_comps():
@@ -403,9 +418,12 @@ def mod_ult_flag():
     print("Here you can add many ultimate flags\nThe default one is: SV{8RJP+X8}")
     ch = "n"
     ch = input("Do you want to edit the ultimate flag? (Y/n): ")
-    if ch in "Yy":
+    if ch.lower() == "y":
         ult_flag = input("Enter the Ultimate flag: ")
-        cur.execute("INSERT INTO ultimate_flags VALUES (%s)",(ult_flag,))
+        try:
+            cur.execute("INSERT INTO ultimate_flags VALUES (%s)",(ult_flag,))
+        except sqltor.IntegrityError:
+            print("This flag already exsists or violates a database constraint.")
     else:
         cur.execute("SELECT * FROM ultimate_flags")
         ult_flags = cur.fetchall()
