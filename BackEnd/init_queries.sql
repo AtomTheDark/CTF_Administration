@@ -42,8 +42,10 @@ CREATE TABLE team_members(
 );
 CREATE TABLE scores(
     team_id_pfk INT PRIMARY KEY,
-    total_points INT,
-    challenges_solved INT,
+    total_points INT NOT NULL DEFAULT 0,
+    challenges_solved INT NOT NULL DEFAULT 0,
+    CHECK(total_points >= 0),
+    CHECK(challenges_solved >= 0),
     FOREIGN KEY(team_id_pfk) REFERENCES teams(team_id_pk)
 );
 CREATE TABLE categories(
@@ -56,9 +58,9 @@ CREATE TABLE challenges(
     title VARCHAR(50),
     challenge_description VARCHAR(255),
     cat_id_fk INT NOT NULL,
-    difficulty VARCHAR(25),
+    difficulty VARCHAR(25) NOT NULL,
     points INT NOT NULL,
-    hashed_flag VARCHAR(255),
+    hashed_flag VARCHAR(255) NOT NULL,
     admin_id_fk INT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(competition_id_fk) REFERENCES competitions(competition_id_pk),

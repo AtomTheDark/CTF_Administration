@@ -21,7 +21,7 @@ while True:
         print("============== Welcome to CTF Administrator ==============")
         cont = input("Press Enter to Continue or something to exit ^_^ .")
         if cont:
-            conn.close()
+            #No need for conn.close() because up until now the connection hasn't been secured yet
             exit()
 
         cred_path = os.path.join(script_dir, "..", "BackEnd", "cred.pkl") #It returns the dynamic path of the credentials file which is stored in the backend dir
@@ -311,7 +311,7 @@ def admin_rm():
     VALUES ("admin","admin@ctf.com","8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918")"""
         )
 
-        print("Deleted admins defaulted to default admin login credentials")
+        print("Deleted admins; defaulted to default admin login credentials")
 
     # I have included this option to prevent players from knowing that there is a admin cred if the host want to remove it they can here
     elif admin_ch == 2:
@@ -348,6 +348,9 @@ def comp_init(usr):
             ,(comp_name,comp_description,admin_id,comp_starting_time,comp_ending_time,comp_status)
         )
         print("Competition created successfully ^ _ ^ ")
+    except sqltor.DataError:
+        print("Could not create competition due to Invalid Date/Time or data value.")
+    
     except sqltor.IntegrityError:
         print("Could not create competition due to a database constraint.")
 
