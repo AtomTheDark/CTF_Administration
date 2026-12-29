@@ -194,6 +194,7 @@ def admin_auth():
     return exists,usr,psd
     # The administrator login intentionally contains an SQL injection vulnerability as part of the CTF's attack surface.
 
+
 # For admin privileges
 def admin_init(usr):
 
@@ -202,44 +203,69 @@ def admin_init(usr):
     while True:
         print("----------------------------------------------------------")
         print(f"============== Welcome {usr} ==============")
-        print("1. To add new admins\n2. To see all the admins\n3. Delete admins\n4. To create a competition\n5. To see all the registered competitions\n6. Ultimate Flag\n7. To register teams\n8. To exit")
+        print("""1. To add new admins
+2. To see all the admins
+3. Delete admins
+4. To create a competition
+5. To see all the registered competitions
+6. Ultimate Flag
+7. To register teams
+8. To add categories
+9. To see all categories
+10. To create challenges
+11. To see all challenges
+12. To see leaderboard
+13. To exit""")
 
         try:
             admin_ch = int(input("Enter a choice to proceed: "))
 
             if admin_ch == 1:
-                upt_admin() # To add admins
+                upt_admin()
 
             elif admin_ch == 2:
-                see_admins() # To see admins
-            
+                see_admins()
+
             elif admin_ch == 3:
-                admin_rm() # To remove admins
+                admin_rm()
 
             elif admin_ch == 4:
-                comp_init(usr) # To initiate a competition
+                comp_init(usr)
 
             elif admin_ch == 5:
-                see_comps() # To see all the competitions
+                see_comps()
 
             elif admin_ch == 6:
-                # Its just an easter egg for my program players can find using sqli and if players entered it they might get an bonus, i mean who knows ¯\_(ツ)_/¯
-                # this flag here represents google plus code for Santhanam Vidhyalaya
                 mod_ult_flag()
 
             elif admin_ch == 7:
-                reg_team() # To register teams                    
+                reg_team()
 
             elif admin_ch == 8:
+                add_category()
+
+            elif admin_ch == 9:
+                see_categories()
+
+            elif admin_ch == 10:
+                add_challenge(usr)
+
+            elif admin_ch == 11:
+                see_challenges()
+
+            elif admin_ch == 12:
+                leaderboard()
+
+            elif admin_ch == 13:
                 conn.close()
                 exit()
 
-            # Catches invalid choice
             else:
                 print("Invalid choice")
-                
+
         except ValueError:
-            print("Please enter a integer value! ")
+            print("Please enter an integer value!")
+
 
 # To add admins
 def upt_admin():
@@ -424,7 +450,7 @@ def mod_ult_flag():
     if ch.lower() == "y":
         ult_flag = input("Enter the Ultimate flag: ")
         try:
-            cur.execute("INSERT INTO ultimate_flags VALUES (%s)",(ult_flag,))
+            cur.execute("INSERT INTO ultimate_flags(flag) VALUES (%s)",(ult_flag,))
         except sqltor.IntegrityError:
             print("This flag already exsists or violates a database constraint.")
     else:
@@ -453,26 +479,53 @@ def team_auth():
 
 # To login via team credentials
 def team_init(team_name):
+
+    cur.execute(
+        "SELECT team_id_pk FROM teams WHERE team_name = %s",
+        (team_name,)
+    )
+    team_id, = cur.fetchone()
+
     print("----------------------------------------------------------")
     print(f"============== Welcome {team_name} ==============")
-    print("1. To register player\n2. To exit")
 
     while True:
+        print("""1. To register player
+2. To register for a competition
+3. To view challenges
+4. To submit a flag
+5. To view leaderboard
+6. To exit""")
+
         try:
             tm_ch = int(input("Enter your choice: "))
 
             if tm_ch == 1:
-                cur.execute("SELECT team_id_pk FROM teams WHERE team_name = %s",(team_name,))
-                team_id, = cur.fetchone()
                 upt_players(team_id)
 
             elif tm_ch == 2:
+                reg_comp(team_id)
+
+            elif tm_ch == 3:
+                view_challenges(team_id)
+
+            elif tm_ch == 4:
+                submit_flag(team_id)
+
+            elif tm_ch == 5:
+                leaderboard()
+
+            elif tm_ch == 6:
                 conn.close()
                 exit()
+
+            else:
+                print("Invalid choice!")
 
         except ValueError:
             print("Please enter a numerical value ╰（‵□′）╯")
 
+            
 def upt_players(team_id):
     while True:
 
@@ -496,6 +549,7 @@ def upt_players(team_id):
 
                 except sqltor.IntegrityError:
                     print("That username already exists")
+                    continue
 
                 try:
                     cur.execute("INSERT INTO team_members VALUES(%s,%s)",(team_id,player_id))
@@ -513,6 +567,355 @@ def upt_players(team_id):
     else:
         print("No new players were added !!!")
 
+
+# To add new categories
+def add_category():
+
+    cat_name = input("Enter the category name: ")
+
+    try:
+        cur.execute(
+            "INSERT INTO categories(cat_name) VALUES(%s)",
+            (cat_name,)
+        )
+        print(f"Category {cat_name} added successfully!")
+
+    except sqltor.IntegrityError:
+        print("This category already exists!")
+
+
+# To see all categories
+def see_categories():
+
+    cur.execute("SELECT * FROM categories")
+    categories = cur.fetchall()
+
+    if categories:
+        for cat_id, cat_name in categories:
+            print("----------------------------------------------------------")
+            print(f"Category ID: {cat_id}\nCategory Name: {cat_name}")
+    else:
+        print("No categories have been registered yet!")
+
+
+# To create challenges
+def add_challenge(usr):
+
+    comp_id = select_comp()
+
+    if comp_id is None:
+        return
+
+    cat_id = select_cat()
+
+    if cat_id is None:
+        return
+
+    title = input("Enter the challenge title: ")
+    description = input("Enter the challenge description: ")
+    difficulty = input("Enter the difficulty: ")
+
+    try:
+        points = int(input("Enter the points: "))
+
+        if points <= 0:
+            print("Points must be greater than zero!")
+            return
+
+    except ValueError:
+        print("Please enter an integer value!")
+        return
+
+    flag = input("Enter the challenge flag: ")
+    hashed_flag = hashlib.sha256(flag.encode()).hexdigest()
+
+    cur.execute(
+        "SELECT admin_id_pk FROM admins WHERE username = %s",
+        (usr,)
+    )
+    admin_id, = cur.fetchone()
+
+    try:
+        cur.execute(
+            """INSERT INTO challenges
+            (competition_id_fk,title,challenge_description,cat_id_fk,
+            difficulty,points,hashed_flag,admin_id_fk)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (comp_id,title,description,cat_id,difficulty,points,hashed_flag,admin_id)
+        )
+
+        print("Challenge created successfully ^_^")
+
+    except sqltor.Error as e:
+        print("Could not create challenge:",e)
+
+
+# To select a competition
+def select_comp():
+
+    cur.execute("SELECT competition_id_pk,competition_name FROM competitions")
+    comps = cur.fetchall()
+
+    if not comps:
+        print("No competitions available!")
+        return None
+
+    for comp_id, comp_name in comps:
+        print("----------------------------------------------------------")
+        print(f"Competition ID: {comp_id}\nCompetition Name: {comp_name}")
+
+    try:
+        choice = int(input("Enter competition ID: "))
+
+        cur.execute(
+            "SELECT competition_id_pk FROM competitions WHERE competition_id_pk = %s",
+            (choice,)
+        )
+
+        if cur.fetchone():
+            return choice
+        else:
+            print("Invalid competition ID!")
+            return None
+
+    except ValueError:
+        print("Enter an integer value!")
+        return None
+
+
+# To select a category
+def select_cat():
+
+    cur.execute("SELECT cat_id_pk,cat_name FROM categories")
+    categories = cur.fetchall()
+
+    if not categories:
+        print("No categories available!")
+        return None
+
+    for cat_id, cat_name in categories:
+        print("----------------------------------------------------------")
+        print(f"Category ID: {cat_id}\nCategory Name: {cat_name}")
+
+    try:
+        choice = int(input("Enter category ID: "))
+
+        cur.execute(
+            "SELECT cat_id_pk FROM categories WHERE cat_id_pk = %s",
+            (choice,)
+        )
+
+        if cur.fetchone():
+            return choice
+        else:
+            print("Invalid category ID!")
+            return None
+
+    except ValueError:
+        print("Enter an integer value!")
+        return None
+
+
+# To see all challenges
+def see_challenges():
+
+    cur.execute(
+        """SELECT C.challenge_id_pk,C.title,C.challenge_description,
+        C.difficulty,C.points,K.cat_name,P.competition_name
+        FROM challenges C
+        JOIN categories K ON C.cat_id_fk = K.cat_id_pk
+        JOIN competitions P ON C.competition_id_fk = P.competition_id_pk"""
+    )
+
+    challenges = cur.fetchall()
+
+    if challenges:
+        for challenge_id,title,description,difficulty,points,category,competition in challenges:
+
+            print("----------------------------------------------------------")
+            print(
+                f"Challenge ID: {challenge_id}\nTitle: {title}\nDescription: {description}\nDifficulty: {difficulty}\nPoints: {points}\nCategory: {category}\nCompetition: {competition}"
+            )
+    else:
+        print("No challenges have been created!")
+
+
+# To register a team for a competition
+def reg_comp(team_id):
+
+    comp_id = select_comp()
+
+    if comp_id is None:
+        return
+
+    try:
+        cur.execute(
+            """INSERT INTO team_competitions(team_id_fk,competition_id_fk)
+            VALUES(%s,%s)""",
+            (team_id,comp_id)
+        )
+
+        cur.execute(
+            """INSERT INTO scores(team_id_pfk,competition_id_fk)
+            VALUES(%s,%s)""",
+            (team_id,comp_id)
+        )
+
+        print("Successfully registered for the competition!")
+
+    except sqltor.IntegrityError:
+        print("This team is already registered for this competition!")
+
+
+# To check team registration
+def team_registered(team_id,comp_id):
+
+    cur.execute(
+        """SELECT * FROM team_competitions
+        WHERE team_id_fk = %s AND competition_id_fk = %s""",
+        (team_id,comp_id)
+    )
+
+    return cur.fetchone()
+
+
+# To display challenges to teams
+def view_challenges(team_id):
+
+    comp_id = select_comp()
+
+    if comp_id is None:
+        return
+
+    if not team_registered(team_id,comp_id):
+        print("Your team is not registered for this competition!")
+        return
+
+    cur.execute(
+        """SELECT C.challenge_id_pk,C.title,C.challenge_description,
+        C.difficulty,C.points,K.cat_name
+        FROM challenges C
+        JOIN categories K ON C.cat_id_fk = K.cat_id_pk
+        WHERE C.competition_id_fk = %s""",
+        (comp_id,)
+    )
+
+    challenges = cur.fetchall()
+
+    if challenges:
+        for challenge_id,title,description,difficulty,points,category in challenges:
+
+            print("----------------------------------------------------------")
+            print(
+                f"Challenge ID: {challenge_id}\nTitle: {title}\nDescription: {description}\nDifficulty: {difficulty}\nPoints: {points}\nCategory: {category}"
+            )
+    else:
+        print("No challenges available!")
+
+
+# To submit and validate flags
+def submit_flag(team_id):
+
+    comp_id = select_comp()
+
+    if comp_id is None:
+        return
+
+    if not team_registered(team_id,comp_id):
+        print("Your team is not registered for this competition!")
+        return
+
+    try:
+        challenge_id = int(input("Enter challenge ID: "))
+    except ValueError:
+        print("Enter an integer value!")
+        return
+
+    cur.execute(
+        """SELECT hashed_flag,points FROM challenges
+        WHERE challenge_id_pk = %s AND competition_id_fk = %s""",
+        (challenge_id,comp_id)
+    )
+
+    challenge = cur.fetchone()
+
+    if not challenge:
+        print("Invalid challenge ID!")
+        return
+
+    correct_hash,points = challenge
+
+    # To prevent awarding points more than once
+    cur.execute(
+        """SELECT submission_id FROM submissions
+        WHERE team_id_fk = %s AND challenge_id_fk = %s
+        AND is_correct = TRUE""",
+        (team_id,challenge_id)
+    )
+
+    if cur.fetchone():
+        print("Your team has already solved this challenge!")
+        return
+
+    submitted_flag = input("Enter the flag: ")
+    submitted_hash = hashlib.sha256(submitted_flag.encode()).hexdigest()
+
+    is_correct = submitted_hash == correct_hash
+
+    cur.execute(
+        """INSERT INTO submissions
+        (team_id_fk,challenge_id_fk,submitted_flag,
+        submitted_flag_hash,is_correct)
+        VALUES(%s,%s,%s,%s,%s)""",
+        (team_id,challenge_id,submitted_flag,submitted_hash,is_correct)
+    )
+
+    if is_correct:
+
+        cur.execute(
+            """UPDATE scores
+            SET total_points = total_points + %s,
+            challenges_solved = challenges_solved + 1
+            WHERE team_id_pfk = %s AND competition_id_fk = %s""",
+            (points,team_id,comp_id)
+        )
+
+        print(f"Correct flag! You earned {points} points ^_^")
+
+    else:
+        print("Incorrect flag! Better luck next time.")
+
+
+# To display the competition leaderboard
+def leaderboard():
+
+    comp_id = select_comp()
+
+    if comp_id is None:
+        return
+
+    cur.execute(
+        """SELECT T.team_name,S.total_points,S.challenges_solved
+        FROM scores S
+        JOIN teams T ON S.team_id_pfk = T.team_id_pk
+        WHERE S.competition_id_fk = %s
+        ORDER BY S.total_points DESC,S.challenges_solved DESC""",
+        (comp_id,)
+    )
+
+    teams = cur.fetchall()
+
+    print("========== LEADERBOARD ==========")
+
+    if teams:
+        for rank,(team,points,solved) in enumerate(teams,1):
+
+            print("----------------------------------------------------------")
+            print(
+                f"Rank: {rank}\nTeam: {team}\nPoints: {points}\nChallenges solved: {solved}"
+            )
+    else:
+        print("No teams registered for this competition!")
 
 # This ensures that the program can run only when it is directly run and not imported
 if __name__ == "__main__": main()

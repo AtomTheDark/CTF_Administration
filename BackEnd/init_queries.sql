@@ -41,9 +41,11 @@ CREATE TABLE team_members(
     FOREIGN KEY(player_id_cpfk) REFERENCES players(player_id_pk)
 );
 CREATE TABLE scores(
-    team_id_pfk INT PRIMARY KEY,
+    team_id_pfk INT NOT NULL,
+    competition_id_fk INT NOT NULL,
     total_points INT NOT NULL DEFAULT 0,
     challenges_solved INT NOT NULL DEFAULT 0,
+    PRIMARY KEY(team_id_pfk, competition_id_fk),
     CHECK(total_points >= 0),
     CHECK(challenges_solved >= 0),
     FOREIGN KEY(team_id_pfk) REFERENCES teams(team_id_pk)
@@ -76,17 +78,17 @@ CREATE TABLE hints(
 );
 CREATE TABLE submissions(
     submission_id INT AUTO_INCREMENT PRIMARY KEY,
-    team_id_fk INT,
-    challenge_id_fk INT,
-    submitted_flag VARCHAR(255),
+    team_id_fk INT NOT NULL,
+    challenge_id_fk INT NOT NULL,
+    submitted_flag VARCHAR(255) NOT NULL,
     submitted_flag_hash VARCHAR(255),
     is_correct BOOLEAN NOT NULL,
-    submitted_at DATETIME NOT NULL,
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(team_id_fk) REFERENCES teams(team_id_pk),
     FOREIGN KEY(challenge_id_fk) REFERENCES challenges(challenge_id_pk)
 );
 CREATE TABLE ultimate_flags(
-    flag_id INT AUTO_INCREMENT PRIMARY KEY ,
+    flag_id INT AUTO_INCREMENT PRIMARY KEY,
     competition_id_fk INT,
     flag VARCHAR(255)
 );
