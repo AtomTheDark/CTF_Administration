@@ -587,7 +587,7 @@ def add_category():
 # To see all categories
 def see_categories():
 
-    cur.execute("SELECT * FROM categories")
+    cur.execute("SELECT * FROM categories ORDER BY cat_id_pk")
     categories = cur.fetchall()
 
     if categories:
